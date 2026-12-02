@@ -316,6 +316,20 @@
           <label>Como quer ser chamado(a)</label>
           <input type="text" id="regNickname" class="form-control" placeholder="Ex: Luiz" required />
         </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Sexo / Gênero</label>
+            <select id="regGender" class="form-control" onchange="toggleOtherGender('reg')">
+              <option value="Feminino">Feminino</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="form-group" id="regOtherGenderWrap" style="display:none;">
+            <label>Qual gênero se identifica?</label>
+            <input type="text" id="regOtherGender" class="form-control" placeholder="Opcional" />
+          </div>
+        </div>
         <div class="form-group">
           <label>E-mail</label>
           <input type="email" id="regEmail" class="form-control" placeholder="seuemail@exemplo.com" required />
@@ -364,6 +378,7 @@
         <button class="nav-btn" onclick="showTab('corpo', this)">⚖️ Peso, Medidas & Composição</button>
         <button class="nav-btn" onclick="showTab('nutricao', this)">🥗 Alimentação & Hidratação</button>
         <button class="nav-btn" onclick="showTab('rotina', this)">😴 Sono, Treinos & Sintomas</button>
+        <button class="nav-btn" id="navBtnCiclo" style="display:none;" onclick="showTab('ciclo', this)">🌸 Ciclo Menstrual</button>
         <button class="nav-btn" onclick="showTab('exames', this)">🩺 Consultas & Exames</button>
         <button class="nav-btn" onclick="showTab('diario', this)">📸 Diário Fotográfico</button>
         <button class="nav-btn" onclick="showTab('relatorio', this)">📋 Resumo Médico</button>
@@ -805,6 +820,83 @@
         </div>
       </section>
 
+      <!-- ABA EXTRA: CICLO MENSTRUAL (EXIBIDA PARA PERFIL FEMININO) -->
+      <section id="tab-ciclo" class="tab-section">
+        <div class="grid grid-2" style="margin-bottom:16px;">
+          <div class="card pastel-pink">
+            <h3>🌸 Acompanhamento do Ciclo Menstrual</h3>
+            <p class="stat-sub">Registre se você menstrua, possíveis alterações durante o tratamento, cólicas e sintomas associados.</p>
+            <form onsubmit="addCycleEntry(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Data do Registro</label>
+                  <input type="date" id="cycDate" class="form-control" required />
+                </div>
+                <div class="form-group">
+                  <label>Situação Atual do Ciclo</label>
+                  <select id="cycStatus" class="form-control">
+                    <option value="Menstruando (fluxo ativo)">Menstruando (fluxo ativo)</option>
+                    <option value="Fase folicular / Pós-menstruação">Fase folicular / Pós-menstruação</option>
+                    <option value="Período ovulatório">Período ovulatório</option>
+                    <option value="Fase lútea / TPM">Fase lútea / TPM</option>
+                    <option value="Não menstrua (anticoncepcional contínuo / DIU)">Não menstrua (anticoncepcional contínuo / DIU)</option>
+                    <option value="Não menstrua (amenorreia / menopausa / outro)">Não menstrua (amenorreia / menopausa / outro)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Intensidade do Fluxo</label>
+                  <select id="cycFlow" class="form-control">
+                    <option value="Sem fluxo">Sem fluxo</option>
+                    <option value="Escape / Borra">Escape / Borra</option>
+                    <option value="Leve">Leve</option>
+                    <option value="Moderado">Moderado</option>
+                    <option value="Intenso">Intenso</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Cólica</label>
+                  <select id="cycCramps" class="form-control">
+                    <option value="Sem cólica">Sem cólica</option>
+                    <option value="Leve">Leve</option>
+                    <option value="Moderada">Moderada</option>
+                    <option value="Forte">Forte</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>O tratamento afetou seu ciclo?</label>
+                <select id="cycImpact" class="form-control">
+                  <option value="Não notei alterações">Não notei alterações</option>
+                  <option value="Atraso menstrual">Atraso menstrual</option>
+                  <option value="Adiantamento do ciclo">Adiantamento do ciclo</option>
+                  <option value="Escape fora de época">Escape fora de época</option>
+                  <option value="Aumento de cólica ou fluxo">Aumento de cólica ou fluxo</option>
+                  <option value="Redução de cólica ou fluxo">Redução de cólica ou fluxo</option>
+                  <option value="Retorno da menstruação após pausa">Retorno da menstruação após pausa</option>
+                  <option value="Outra alteração">Outra alteração</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label>Sintomas associados & Observações (inchaço, sensibilidade mamária, humor, etc.)</label>
+                <input type="text" id="cycNotes" class="form-control" placeholder="Ex: Leve inchaço e sensibilidade, aliviou com bolsa térmica" />
+              </div>
+
+              <button type="submit" class="btn btn-pink">Salvar Registro do Ciclo</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h3>📅 Histórico do Ciclo Menstrual</h3>
+            <div id="cycleHistoryList" style="max-height:420px; overflow-y:auto;"></div>
+          </div>
+        </div>
+      </section>
+      
       <!-- ABA 6: CONSULTAS & EXAMES LABORATORIAIS -->
       <section id="tab-exames" class="tab-section">
         <!-- Importador de PDF -->
@@ -997,6 +1089,20 @@
         </div>
         <div class="form-group"><label>Como quer ser chamado(a)</label><input type="text" id="setNickname" class="form-control" required /></div>
         <div class="form-row">
+          <div class="form-group">
+            <label>Sexo / Gênero</label>
+            <select id="setGender" class="form-control" onchange="toggleOtherGender('set')">
+              <option value="Feminino">Feminino</option>
+              <option value="Masculino">Masculino</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+          <div class="form-group" id="setOtherGenderWrap" style="display:none;">
+            <label>Qual gênero se identifica?</label>
+            <input type="text" id="setOtherGender" class="form-control" />
+          </div>
+        </div>
+        <div class="form-row">
           <div class="form-group"><label>Altura (cm)</label><input type="number" step="1" id="setHeight" class="form-control" placeholder="Ex: 165" /></div>
           <div class="form-group"><label>Meta Pessoal de Peso (kg)</label><input type="number" step="0.1" id="setGoalWeight" class="form-control" value="57.0" /></div>
         </div>
@@ -1044,6 +1150,8 @@
           lastName: user?.lastName || '',
           nickname: user?.nickname || 'Usuário(a)',
           email: user?.email || '',
+          gender: user?.gender || 'Feminino',
+          otherGender: user?.otherGender || '',
           heightCm: '',
           goalWeight: 57.0,
           goalWater: 2000,
@@ -1062,6 +1170,7 @@
         workouts: [],
         consults: [],
         exames: [],
+        cycleLogs: [],
         diary: []
       };
     }
@@ -1135,9 +1244,9 @@
         return;
       }
 
-      const newUser = { firstName, lastName, nickname, email, password };
-      users.push(newUser);
-      saveUsers(users);
+      const gender = document.getElementById('regGender').value;
+      const otherGender = document.getElementById('regOtherGender').value.trim();
+      const newUser = { firstName, lastName, nickname, email, password, gender, otherGender };
 
       let initialData = defaultState(newUser);
       if (users.length === 1) {
@@ -1225,6 +1334,9 @@
       document.getElementById('setFirstName').value = state.profile.firstName || '';
       document.getElementById('setLastName').value = state.profile.lastName || '';
       document.getElementById('setNickname').value = state.profile.nickname || '';
+      document.getElementById('setGender').value = state.profile.gender || 'Feminino';
+      document.getElementById('setOtherGender').value = state.profile.otherGender || '';
+      toggleOtherGender('set');
       document.getElementById('setHeight').value = state.profile.heightCm || '';
       document.getElementById('setGoalWeight').value = state.profile.goalWeight ?? 57;
       document.getElementById('setGoalWater').value = state.profile.goalWater ?? 2000;
@@ -1240,6 +1352,8 @@
       state.profile.firstName = document.getElementById('setFirstName').value.trim();
       state.profile.lastName = document.getElementById('setLastName').value.trim();
       state.profile.nickname = document.getElementById('setNickname').value.trim();
+      state.profile.gender = document.getElementById('setGender').value;
+      state.profile.otherGender = document.getElementById('setOtherGender').value.trim();
       state.profile.heightCm = document.getElementById('setHeight').value;
       state.profile.goalWeight = parseFloat(document.getElementById('setGoalWeight').value) || 57;
       state.profile.goalWater = parseInt(document.getElementById('setGoalWater').value) || 2000;
@@ -1815,6 +1929,7 @@
       renderRoutineSection();
       renderExamsSection();
       renderDiarySection();
+      renderCycleSection();
       renderMedicalReport();
     }
 
@@ -2185,7 +2300,53 @@
         <div class="table-wrap"><table><thead><tr><th>Data</th><th>Categoria</th><th>Exame</th><th>Resultado</th><th>Ref. Laboratório</th></tr></thead><tbody>${examsHtml}</tbody></table></div>
       `;
     }
+function toggleOtherGender(prefix) {
+      const val = document.getElementById(prefix + 'Gender').value;
+      document.getElementById(prefix + 'OtherGenderWrap').style.display = val === 'Outro' ? 'block' : 'none';
+    }
 
+    function addCycleEntry(e) {
+      e.preventDefault();
+      if (!Array.isArray(state.cycleLogs)) state.cycleLogs = [];
+      state.cycleLogs.push({
+        id: Date.now(),
+        date: document.getElementById('cycDate').value,
+        status: document.getElementById('cycStatus').value,
+        flow: document.getElementById('cycFlow').value,
+        cramps: document.getElementById('cycCramps').value,
+        impact: document.getElementById('cycImpact').value,
+        notes: document.getElementById('cycNotes').value.trim()
+      });
+      saveData();
+      e.target.reset();
+      document.getElementById('cycDate').value = todayISO();
+      renderAll();
+    }
+
+    function renderCycleSection() {
+      const isFemale = (state.profile.gender || 'Feminino') === 'Feminino';
+      const navBtn = document.getElementById('navBtnCiclo');
+      if (navBtn) navBtn.style.display = isFemale ? 'inline-block' : 'none';
+
+      const cycDateEl = document.getElementById('cycDate');
+      if (cycDateEl && !cycDateEl.value) cycDateEl.value = todayISO();
+
+      const listEl = document.getElementById('cycleHistoryList');
+      if (!listEl) return;
+      const sorted = [...(state.cycleLogs || [])].sort((a,b) => b.date.localeCompare(a.date));
+      listEl.innerHTML = sorted.map(c => `
+        <div class="list-item">
+          <div>
+            <strong>${c.date} — ${c.status}</strong>
+            <div class="stat-sub">Fluxo: ${c.flow} • Cólica: ${c.cramps}</div>
+            <div class="stat-sub">Impacto no ciclo: <strong>${c.impact}</strong></div>
+            ${c.notes ? `<div class="stat-sub">Obs: ${c.notes}</div>` : ''}
+          </div>
+          <button class="btn btn-danger btn-sm" onclick="deleteItem('cycleLogs', ${c.id})">Excluir</button>
+        </div>
+      `).join('') || '<p class="stat-sub">Nenhum registro do ciclo menstrual ainda.</p>';
+    }
+    
     /* Inicialização Automática */
     window.addEventListener('DOMContentLoaded', () => {
       const activeEmail = localStorage.getItem(SESSION_KEY);
