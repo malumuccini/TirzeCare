@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>TirzeCare • Acompanhamento Pessoal</title>
+  <!-- Configuração de App para Tela de Início (iOS & Android) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TirzeCare" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#1E294B" />
+  <link id="appleTouchIcon" rel="apple-touch-icon" href="" />
+  <link id="faviconIcon" rel="icon" type="image/png" href="" />
+  <link id="pwaManifest" rel="manifest" href="" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script>
@@ -2377,7 +2386,76 @@ function toggleOtherGender(prefix) {
     }
     
     /* Inicialização Automática */
-    window.addEventListener('DOMContentLoaded', () => {
+  function setupAppIcons() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // Fundo arredondado azul-marinho profundo
+      ctx.fillStyle = '#1E294B';
+      ctx.beginPath();
+      ctx.roundRect(0, 0, 512, 512, 112);
+      ctx.fill();
+
+      // Halo suave lilás
+      const grad = ctx.createRadialGradient(256, 240, 30, 256, 256, 220);
+      grad.addColorStop(0, 'rgba(233, 227, 255, 0.25)');
+      grad.addColorStop(1, 'rgba(30, 41, 75, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 512);
+
+      // Coração estilizado em lilás pastel
+      ctx.fillStyle = '#E9E3FF';
+      ctx.beginPath();
+      ctx.moveTo(256, 365);
+      ctx.bezierCurveTo(256, 365, 130, 285, 130, 198);
+      ctx.bezierCurveTo(130, 148, 170, 118, 212, 118);
+      ctx.bezierCurveTo(236, 118, 250, 132, 256, 145);
+      ctx.bezierCurveTo(262, 132, 276, 118, 300, 118);
+      ctx.bezierCurveTo(342, 118, 382, 148, 382, 198);
+      ctx.bezierCurveTo(382, 285, 256, 365, 256, 365);
+      ctx.fill();
+
+      // Detalhe de pulso/cuidado em menta
+      ctx.strokeStyle = '#38A883';
+      ctx.lineWidth = 18;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      ctx.moveTo(185, 232);
+      ctx.lineTo(222, 232);
+      ctx.lineTo(242, 196);
+      ctx.lineTo(270, 264);
+      ctx.lineTo(290, 232);
+      ctx.lineTo(327, 232);
+      ctx.stroke();
+
+      const iconDataUrl = canvas.toDataURL('image/png');
+
+      const appleLink = document.getElementById('appleTouchIcon');
+      const favLink = document.getElementById('faviconIcon');
+      if (appleLink) appleLink.href = iconDataUrl;
+      if (favLink) favLink.href = iconDataUrl;
+
+      // Manifesto dinâmico para Android / Chrome
+      const manifestObj = {
+        name: 'TirzeCare • Acompanhamento Pessoal',
+        short_name: 'TirzeCare',
+        start_url: window.location.href,
+        display: 'standalone',
+        background_color: '#F8F7FC',
+        theme_color: '#1E294B',
+        icons: [
+          { src: iconDataUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+        ]
+      };
+      const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/json' });
+      const manifestLink = document.getElementById('pwaManifest');
+      if (manifestLink) manifestLink.href = URL.createObjectURL(manifestBlob);
+    }
+   window.addEventListener('DOMContentLoaded', () => {
+      setupAppIcons();
       const activeEmail = localStorage.getItem(SESSION_KEY);
       if (activeEmail) {
         const users = getUsers();
