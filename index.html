@@ -318,17 +318,28 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Sexo / Gênero</label>
-            <select id="regGender" class="form-control" onchange="toggleOtherGender('reg')">
+            <label>Sexo Biológico</label>
+            <select id="regBioSex" class="form-control">
               <option value="Feminino">Feminino</option>
               <option value="Masculino">Masculino</option>
+              <option value="Intersexo / Outro">Intersexo / Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Identidade de Gênero</label>
+            <select id="regGenderIdentity" class="form-control" onchange="toggleOtherGender('reg')">
+              <option value="Mulher cis">Mulher cis</option>
+              <option value="Mulher trans">Mulher trans</option>
+              <option value="Homem cis">Homem cis</option>
+              <option value="Homem trans">Homem trans</option>
+              <option value="Pessoa não-binária">Pessoa não-binária</option>
               <option value="Outro">Outro</option>
             </select>
           </div>
-          <div class="form-group" id="regOtherGenderWrap" style="display:none;">
-            <label>Qual gênero se identifica?</label>
-            <input type="text" id="regOtherGender" class="form-control" placeholder="Opcional" />
-          </div>
+        </div>
+        <div class="form-group" id="regOtherGenderWrap" style="display:none;">
+          <label>Como você identifica seu gênero?</label>
+          <input type="text" id="regOtherGender" class="form-control" placeholder="Opcional" />
         </div>
         <div class="form-group">
           <label>E-mail</label>
@@ -1091,16 +1102,30 @@
         <div class="form-row">
           <div class="form-group">
             <label>Sexo / Gênero</label>
-            <select id="setGender" class="form-control" onchange="toggleOtherGender('set')">
+            <div class="form-row">
+          <div class="form-group">
+            <label>Sexo Biológico</label>
+            <select id="setBioSex" class="form-control">
               <option value="Feminino">Feminino</option>
               <option value="Masculino">Masculino</option>
+              <option value="Intersexo / Outro">Intersexo / Outro</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Identidade de Gênero</label>
+            <select id="setGenderIdentity" class="form-control" onchange="toggleOtherGender('set')">
+              <option value="Mulher cis">Mulher cis</option>
+              <option value="Mulher trans">Mulher trans</option>
+              <option value="Homem cis">Homem cis</option>
+              <option value="Homem trans">Homem trans</option>
+              <option value="Pessoa não-binária">Pessoa não-binária</option>
               <option value="Outro">Outro</option>
             </select>
           </div>
-          <div class="form-group" id="setOtherGenderWrap" style="display:none;">
-            <label>Qual gênero se identifica?</label>
-            <input type="text" id="setOtherGender" class="form-control" />
-          </div>
+        </div>
+        <div class="form-group" id="setOtherGenderWrap" style="display:none;">
+          <label>Como você identifica seu gênero?</label>
+          <input type="text" id="setOtherGender" class="form-control" />
         </div>
         <div class="form-row">
           <div class="form-group"><label>Altura (cm)</label><input type="number" step="1" id="setHeight" class="form-control" placeholder="Ex: 165" /></div>
@@ -1150,7 +1175,8 @@
           lastName: user?.lastName || '',
           nickname: user?.nickname || 'Usuário(a)',
           email: user?.email || '',
-          gender: user?.gender || 'Feminino',
+          bioSex: user?.bioSex || user?.gender || 'Feminino',
+          genderIdentity: user?.genderIdentity || 'Mulher cis',
           otherGender: user?.otherGender || '',
           heightCm: '',
           goalWeight: 57.0,
@@ -1244,9 +1270,10 @@
         return;
       }
 
-      const gender = document.getElementById('regGender').value;
+      const bioSex = document.getElementById('regBioSex').value;
+      const genderIdentity = document.getElementById('regGenderIdentity').value;
       const otherGender = document.getElementById('regOtherGender').value.trim();
-      const newUser = { firstName, lastName, nickname, email, password, gender, otherGender };
+      const newUser = { firstName, lastName, nickname, email, password, bioSex, genderIdentity, otherGender };
 
       let initialData = defaultState(newUser);
       if (users.length === 1) {
@@ -1334,7 +1361,8 @@
       document.getElementById('setFirstName').value = state.profile.firstName || '';
       document.getElementById('setLastName').value = state.profile.lastName || '';
       document.getElementById('setNickname').value = state.profile.nickname || '';
-      document.getElementById('setGender').value = state.profile.gender || 'Feminino';
+     document.getElementById('setBioSex').value = state.profile.bioSex || state.profile.gender || 'Feminino';
+      document.getElementById('setGenderIdentity').value = state.profile.genderIdentity || 'Mulher cis';
       document.getElementById('setOtherGender').value = state.profile.otherGender || '';
       toggleOtherGender('set');
       document.getElementById('setHeight').value = state.profile.heightCm || '';
@@ -1352,7 +1380,8 @@
       state.profile.firstName = document.getElementById('setFirstName').value.trim();
       state.profile.lastName = document.getElementById('setLastName').value.trim();
       state.profile.nickname = document.getElementById('setNickname').value.trim();
-      state.profile.gender = document.getElementById('setGender').value;
+      state.profile.bioSex = document.getElementById('setBioSex').value;
+      state.profile.genderIdentity = document.getElementById('setGenderIdentity').value;
       state.profile.otherGender = document.getElementById('setOtherGender').value.trim();
       state.profile.heightCm = document.getElementById('setHeight').value;
       state.profile.goalWeight = parseFloat(document.getElementById('setGoalWeight').value) || 57;
@@ -2301,7 +2330,7 @@
       `;
     }
 function toggleOtherGender(prefix) {
-      const val = document.getElementById(prefix + 'Gender').value;
+      const val = document.getElementById(prefix + 'GenderIdentity').value;
       document.getElementById(prefix + 'OtherGenderWrap').style.display = val === 'Outro' ? 'block' : 'none';
     }
 
@@ -2324,7 +2353,7 @@ function toggleOtherGender(prefix) {
     }
 
     function renderCycleSection() {
-      const isFemale = (state.profile.gender || 'Feminino') === 'Feminino';
+      const isFemale = (state.profile.bioSex || state.profile.gender || 'Feminino') === 'Feminino';
       const navBtn = document.getElementById('navBtnCiclo');
       if (navBtn) navBtn.style.display = isFemale ? 'inline-block' : 'none';
 
