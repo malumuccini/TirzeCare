@@ -268,6 +268,7 @@
     }
     
 /* Ajustes de respiro e proporção para celular */
+    .chart-box { position: relative; width: 100%; height: 240px; }
     @media (max-width: 680px) {
       header { padding: 14px 16px; }
       .header-inner { flex-direction: column; align-items: stretch; gap: 10px; }
@@ -295,6 +296,7 @@
       .list-item > .btn-danger { align-self: flex-end; }
 
       th, td { padding: 9px 6px; font-size: 0.82rem; }
+      .chart-box { height: 200px; }
     }
     
     @media print {
@@ -604,10 +606,10 @@
                 <label>Observação</label>
                 <input type="text" id="weightNote" class="form-control" placeholder="Ex: Em jejum pela manhã" />
               </div>
-              <button type="submit" class="btn btn-primary">Salvar Peso</button>
+             <button type="submit" class="btn btn-primary">Salvar Peso</button>
             </form>
-            <div style="margin-top:16px;">
-              <canvas id="weightChart" height="170"></canvas>
+            <div class="chart-box" style="margin-top:16px;">
+              <canvas id="weightChart"></canvas>
             </div>
             <div id="weightHistoryList" style="margin-top:12px;"></div>
           </div>
@@ -668,7 +670,7 @@
           <div class="grid grid-2" style="margin-top:16px;">
             <div>
               <strong style="font-size:0.86rem; color:var(--navy);">Comparativo: Massa Muscular vs. Massa Magra vs. Gordura (kg)</strong>
-              <canvas id="bcCompareChart" height="170"></canvas>
+              <div class="chart-box"><canvas id="bcCompareChart"></canvas></div>
             </div>
             <div>
               <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
@@ -682,7 +684,7 @@
                   <option value="bmr">Taxa Metabólica Basal (kcal)</option>
                 </select>
               </div>
-              <canvas id="bcSingleChart" height="170"></canvas>
+             <div class="chart-box"><canvas id="bcSingleChart"></canvas></div>
             </div>
           </div>
           <div id="bcHistoryList" style="margin-top:12px;"></div>
@@ -792,9 +794,9 @@
               <div class="form-group"><label>Observações</label><input type="text" id="sleepNotes" class="form-control" placeholder="Ex: Dormi mais tarde estudando" /></div>
               <button type="submit" class="btn btn-primary">Salvar Sono</button>
             </form>
-            <div style="margin-top:14px;"><canvas id="sleepChart" height="160"></canvas></div>
+            <div class="chart-box" style="margin-top:14px;"><canvas id="sleepChart"></canvas></div>
           </div>
-
+          
           <!-- Sintomas -->
           <div class="card">
             <h3>🩹 Diário de Sintomas & Bem-Estar</h3>
@@ -2191,7 +2193,7 @@
               { label: 'Meta Pessoal (kg)', data: sortedW.map(() => state.profile.goalWeight), borderColor: '#38A883', borderDash: [6,6], pointRadius: 0 }
             ]
           },
-          options: { responsive: true }
+         options: { responsive: true, maintainAspectRatio: false }
         });
       }
 
@@ -2255,7 +2257,7 @@
             { label: 'Gordura (kg)', data: sortedBC.map(b => b.fatKg), backgroundColor: '#E87A9F' }
           ]
         },
-        options: { responsive: true }
+       options: { responsive: true, maintainAspectRatio: false }
       });
 
       const metric = document.getElementById('bcMetricSelect').value;
@@ -2274,7 +2276,7 @@
           labels,
           datasets: [{ label: metricNames[metric], data: sortedBC.map(b => b[metric]), borderColor: '#1E294B', tension: 0.25 }]
         },
-        options: { responsive: true }
+        options: { responsive: true, maintainAspectRatio: false }
       });
     }
 
@@ -2343,7 +2345,7 @@
               { label: 'Qualidade (1-5)', data: sortedSleep.map(s => s.quality), borderColor: '#8B78E6', tension: 0.25 }
             ]
           },
-          options: { responsive: true }
+          options: { responsive: true, maintainAspectRatio: false }
         });
       }
 
