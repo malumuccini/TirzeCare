@@ -998,15 +998,18 @@
                 <div class="form-group"><label>Data da Coleta</label><input type="date" id="examDate" class="form-control" required /></div>
                 <div class="form-group">
                   <label>Categoria</label>
-                  <select id="examCat" class="form-control" onchange="toggleHemogramaFields()">
+                 <select id="examCat" class="form-control" onchange="toggleExamSubfields()">
                     <option value="Hemograma">Hemograma</option>
                     <option value="Glicemia">Glicemia</option>
                     <option value="Hemoglobina glicada">Hemoglobina glicada</option>
+                    <option value="Insulina e Pâncreas">Insulina, HOMA-IR, Amilase e Lipase</option>
                     <option value="Perfil lipídico">Perfil lipídico</option>
-                    <option value="Função renal">Função renal</option>
+                    <option value="Vitaminas e Minerais">Vitaminas e Minerais (B12, Vit D, Ferritina, Ferro)</option>
+                    <option value="Função renal">Função renal e Eletrólitos</option>
                     <option value="Função hepática">Função hepática</option>
-                    <option value="TSH e T4 livre">TSH e T4 livre</option>
-                    <option value="Painel Hormonal">Painel Hormonal (Estradiol, FSH, Progesterona, Prolactina, Testosterona)</option>
+                    <option value="TSH e T4 livre">TSH, T4 livre e Calcitonina</option>
+                    <option value="Painel Hormonal">Painel Hormonal (Estradiol, FSH, LH, Progesterona, Prolactina, Testosterona)</option>
+                    <option value="Inflamação e Urina">Inflamação (PCR, VHS) e Urina (EAS)</option>
                     <option value="Outros exames personalizados">Outros exames personalizados</option>
                   </select>
                 </div>
@@ -1032,6 +1035,21 @@
                   <div><label style="font-size:0.75rem;">Linfócitos (% | /mm³)</label><input type="text" id="hg_linf" class="form-control" /></div>
                   <div><label style="font-size:0.75rem;">Monócitos (% | /mm³)</label><input type="text" id="hg_mono" class="form-control" /></div>
                   <div><label style="font-size:0.75rem;">Plaquetas (/mm³)</label><input type="text" id="hg_plaq" class="form-control" /></div>
+                </div>
+              </div>
+              <!-- Subcampos Estruturados de Vitaminas & Minerais -->
+              <div id="vitaminasSubfields" style="display:none; background:#EFFBF7; border:1px solid var(--border); border-radius:12px; padding:12px; margin-bottom:10px;">
+                <strong style="display:block; color:var(--navy); font-size:0.84rem; margin-bottom:8px;">
+                  Painel de Vitaminas & Minerais (preencha apenas os que tiver no laudo)
+                </strong>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap:8px;">
+                  <div><label style="font-size:0.75rem;">Vitamina B12 (pg/mL)</label><input type="text" id="vt_b12" class="form-control" /></div>
+                  <div><label style="font-size:0.75rem;">Vitamina D 25-OH (ng/mL)</label><input type="text" id="vt_vitd" class="form-control" /></div>
+                  <div><label style="font-size:0.75rem;">Ferritina (ng/mL)</label><input type="text" id="vt_ferritina" class="form-control" /></div>
+                  <div><label style="font-size:0.75rem;">Ferro Sérico (µg/dL)</label><input type="text" id="vt_ferro" class="form-control" /></div>
+                  <div><label style="font-size:0.75rem;">Ácido Fólico (ng/mL)</label><input type="text" id="vt_folico" class="form-control" /></div>
+                  <div><label style="font-size:0.75rem;">Zinco (µg/dL)</label><input type="text" id="vt_zinco" class="form-control" /></div>
+                  <div><label style="font-size:0.75rem;">Magnésio (mg/dL)</label><input type="text" id="vt_magnesio" class="form-control" /></div>
                 </div>
               </div>
 
@@ -1666,9 +1684,11 @@
       renderAll();
     }
 
-    function toggleHemogramaFields() {
+    function toggleExamSubfields() {
       const cat = document.getElementById('examCat').value;
       document.getElementById('hemogramaSubfields').style.display = cat === 'Hemograma' ? 'block' : 'none';
+      const vitEl = document.getElementById('vitaminasSubfields');
+      if (vitEl) vitEl.style.display = cat === 'Vitaminas e Minerais' ? 'block' : 'none';
     }
 
     async function addLabExam(e) {
@@ -1700,6 +1720,24 @@
         if (subParts.length) {
           resultado = resultado ? `${resultado} | ${subParts.join(' | ')}` : subParts.join(' | ');
         }
+        } else if (cat === 'Vitaminas e Minerais') {
+        const vitParts = [
+          ['Vit B12', 'vt_b12'],
+          ['Vit D', 'vt_vitd'],
+          ['Ferritina', 'vt_ferritina'],
+          ['Ferro', 'vt_ferro'],
+          ['Ác. Fólico', 'vt_folico'],
+          ['Zinco', 'vt_zinco'],
+          ['Magnésio', 'vt_magnesio']
+        ].map(([lbl, id]) => {
+          const el = document.getElementById(id);
+          const v = el ? el.value.trim() : '';
+          return v ? `${lbl}: ${v}` : '';
+        }).filter(Boolean);
+
+        if (vitParts.length) {
+          resultado = resultado ? `${resultado} | ${vitParts.join(' | ')}` : vitParts.join(' | ');
+        }
       }
 
       const file = document.getElementById('examAttachment').files[0];
@@ -1723,7 +1761,7 @@
       });
       saveData();
       e.target.reset();
-      toggleHemogramaFields();
+      toggleExamSubfields();
       setDefaultDates();
       renderAll();
     }
@@ -1762,6 +1800,25 @@
       { cat: 'Função hepática', label: 'TGP (ALT)', regex: /\btgp\b|\balt\b/i, unit: 'U/L' },
       { cat: 'TSH e T4 livre', label: 'TSH', regex: /\btsh\b/i, unit: 'µUI/mL' },
       { cat: 'TSH e T4 livre', label: 'T4 Livre', regex: /t4\s+livre/i, unit: 'ng/dL' }
+      { cat: 'TSH e T4 livre', label: 'Calcitonina', regex: /calcitonina/i, unit: 'pg/mL' },
+      { cat: 'Insulina e Pâncreas', label: 'Insulina Basal', regex: /insulina(?:\s+basal|\s+jejum)?/i, unit: 'µUI/mL' },
+      { cat: 'Insulina e Pâncreas', label: 'Índice HOMA-IR', regex: /homa[\s-]*ir/i, unit: '' },
+      { cat: 'Insulina e Pâncreas', label: 'Amilase', regex: /amilase/i, unit: 'U/L' },
+      { cat: 'Insulina e Pâncreas', label: 'Lipase', regex: /lipase/i, unit: 'U/L' },
+      { cat: 'Vitaminas e Minerais', label: 'Vitamina B12', regex: /vitamina\s*b12|cobalamina/i, unit: 'pg/mL' },
+      { cat: 'Vitaminas e Minerais', label: 'Vitamina D (25-OH)', regex: /vitamina\s*d|25[\s-]*hidroxi/i, unit: 'ng/mL' },
+      { cat: 'Vitaminas e Minerais', label: 'Ferritina', regex: /ferritina/i, unit: 'ng/mL' },
+      { cat: 'Vitaminas e Minerais', label: 'Ferro Sérico', regex: /ferro\s+s[ée]rico|\bferro\b/i, unit: 'µg/dL' },
+      { cat: 'Vitaminas e Minerais', label: 'Ácido Fólico', regex: /[áa]cido\s+f[óo]lico|folato/i, unit: 'ng/mL' },
+      { cat: 'Vitaminas e Minerais', label: 'Zinco', regex: /\bzinco\b/i, unit: 'µg/dL' },
+      { cat: 'Vitaminas e Minerais', label: 'Magnésio', regex: /magn[ée]sio/i, unit: 'mg/dL' },
+      { cat: 'Painel Hormonal', label: 'LH', regex: /horm[ôo]nio\s+luteinizante|\blh\b/i, unit: 'mUI/mL' },
+      { cat: 'Função hepática', label: 'Gama GT (GGT)', regex: /gama[\s-]*gt|\bggt\b/i, unit: 'U/L' },
+      { cat: 'Função hepática', label: 'Bilirrubina Total', regex: /bilirrubina\s+total/i, unit: 'mg/dL' },
+      { cat: 'Função renal', label: 'Ácido Úrico', regex: /[áa]cido\s+[úu]rico/i, unit: 'mg/dL' },
+      { cat: 'Função renal', label: 'Sódio', regex: /\bs[óo]dio\b/i, unit: 'mEq/L' },
+      { cat: 'Função renal', label: 'Potássio', regex: /pot[áa]ssio/i, unit: 'mEq/L' },
+      { cat: 'Inflamação e Urina', label: 'PCR (Proteína C Reativa)', regex: /prote[íi]na\s+c\s+reativa|\bpcr\b/i, unit: 'mg/L' }
     ];
 
     async function handleLabPdfUpload(event) {
