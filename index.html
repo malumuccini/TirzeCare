@@ -2486,26 +2486,211 @@
       const fullName = `${state.profile.firstName} ${state.profile.lastName}`.trim() || state.profile.nickname;
       document.getElementById('reportHeaderMeta').textContent = `Paciente: ${fullName} • Gerado em ${todayISO()}`;
 
-      const dosesHtml = [...state.doses].sort((a,b) => b.date.localeCompare(a.date)).map(d =>
+      let secNum = 1;
+      let html = '';
+
+      // 1. Histórico de Aplicações
+      const dosesHtml = [...(state.doses || [])].sort((a,b) => b.date.localeCompare(a.date)).map(d =>
         `<tr><td>${d.date}</td><td>${d.prescribed}</td><td>${d.applied}</td><td>${d.site}</td><td>${d.reaction || '—'}</td></tr>`
       ).join('') || '<tr><td colspan="5">Sem registros</td></tr>';
 
-      const weightsHtml = [...state.weights].sort((a,b) => b.date.localeCompare(a.date)).map(w =>
+      html += `
+        <h4>${secNum++}. Histórico de Aplicações</h4>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table><thead><tr><th>Data</th><th>Prescrita</th><th>Aplicada</th><th>Local</th><th>Reação</th></tr></thead><tbody>${dosesHtml}</tbody></table>
+        </div>
+      `;
+
+      // 2. Evolução de Peso
+      const weightsHtml = [...(state.weights || [])].sort((a,b) => b.date.localeCompare(a.date)).map(w =>
         `<tr><td>${w.date}</td><td>${w.weight.toFixed(1)} kg</td><td>${w.note || '—'}</td></tr>`
       ).join('') || '<tr><td colspan="3">Sem registros</td></tr>';
 
-      const examsHtml = [...state.exames].sort((a,b) => b.date.localeCompare(a.date)).map(ex =>
+      html += `
+        <h4>${secNum++}. Evolução de Peso (Meta Pessoal: ${state.profile.goalWeight} kg)</h4>
+        <div class="table-wrap" style="margin-bottom:16px;">
+          <table><thead><tr><th>Data</th><th>Peso</th><th>Observação</th></tr></thead><tbody>${weightsHtml}</tbody></table>
+        </div>
+      `;
+
+      // 3. Comparativo de Medidas Corporais (Fita Métrica)
+      const sortedMeasAsc = [...(state.measurements || [])].sort((a,b) => a.date.localeCompare(b.date));
+      if (sortedMeasAsc.length) {
+        const mFirst = sortedMeasAsc[0];
+        const mLast = sortedMeasAsc[sortedMeasAsc.length - 1];
+        const measFields = [
+          ['Pescoço', 'pescoco'], ['Busto / Tórax', 'busto'], ['Cintura', 'cintura'],
+          ['Abdômen', 'abdomen'], ['Quadril', 'quadril'], ['Braço Direito', 'bracoD'],
+          ['Braço Esquerdo', 'bracoE'], ['Coxa Direita', 'coxaD'], ['Coxa Esquerda', 'coxaE'],
+          ['Panturrilha', 'panturrilha']
+        ];
+
+        const measRows = measFields.map(([lbl, key]) => {
+          const v1 = parseFloat(mFirst[key]);
+          const v2 = parseFloat(mLast[key]);
+          if (isNaN(v1) && isNaN(v2)) return '';
+          let diffStr = '—';
+          if (!isNaN(v1) && !isNaN(v2) && sortedMeasAsc.length >= 2) {
+            const d = v2 - v1;
+            const sign = d > 0 ? '+' : '';
+            diffStr = `${sign}${d.toFixed(1)} cm`;
+          }
+          return `
+            <tr>
+              <td>${lbl}</td>
+              <td>${!isNaN(v1) ? v1.toFixed(1) + ' cm' : '—'}</td>
+              <td><strong>${!isNaN(v2) ? v2.toFixed(1) + ' cm' : '—'}</strong></td>
+              <td><strong>${diffStr}</strong></td>
+            </tr>
+          `;
+        }).filter(Boolean).join('');
+
+        if (measRows) {
+          html += `
+            <h4>${secNum++}. Medidas Corporais com Fita Métrica (${mFirst.date}${sortedMeasAsc.length >= 2 ? ' vs. ' + mLast.date : ''})</h4>
+            <div class="table-wrap" style="margin-bottom:16px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Região</th>
+                    <th>1ª Medição (${mFirst.date})</th>
+                    <th>Última Medição (${mLast.date})</th>
+                    <th>Variação</th>
+                  </tr>
+                </thead>
+                <tbody>${measRows}</tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+
+      // 4. Comparativo de Composição Corporal (Bioimpedância)
+      const sortedBcAsc = [...(state.bodyComp || [])].sort((a,b) => a.date.localeCompare(b.date));
+      if (sortedBcAsc.length) {
+        const bcFirst = sortedBcAsc[0];
+        const bcLast = sortedBcAsc[sortedBcAsc.length - 1];
+        const bcFields = [
+          ['Massa Muscular Esquelética', 'skeletal', 'kg'],
+          ['Massa Magra', 'lean', 'kg'],
+          ['Gordura Corporal', 'fatKg', 'kg'],
+          ['Gordura Visceral', 'visceral', 'nível'],
+          ['Água Corporal', 'waterPct', '%'],
+          ['Taxa Metabólica Basal', 'bmr', 'kcal']
+        ];
+
+        const bcRows = bcFields.map(([lbl, key, unit]) => {
+          const v1 = bcFirst[key];
+          const v2 = bcLast[key];
+          if ((v1 === null || v1 === undefined) && (v2 === null || v2 === undefined)) return '';
+          let diffStr = '—';
+          if (v1 !== null && v1 !== undefined && v2 !== null && v2 !== undefined && sortedBcAsc.length >= 2) {
+            const d = v2 - v1;
+            const sign = d > 0 ? '+' : '';
+            diffStr = `${sign}${d.toFixed(1).replace(/\.0$/, '')} ${unit}`;
+          }
+          return `
+            <tr>
+              <td>${lbl}</td>
+              <td>${v1 !== null && v1 !== undefined ? `${v1} ${unit}` : '—'}</td>
+              <td><strong>${v2 !== null && v2 !== undefined ? `${v2} ${unit}` : '—'}</strong></td>
+              <td><strong>${diffStr}</strong></td>
+            </tr>
+          `;
+        }).filter(Boolean).join('');
+
+        if (bcRows) {
+          html += `
+            <h4>${secNum++}. Composição Corporal / Bioimpedância (${bcFirst.date}${sortedBcAsc.length >= 2 ? ' vs. ' + bcLast.date : ''})</h4>
+            <div class="table-wrap" style="margin-bottom:16px;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Indicador</th>
+                    <th>1ª Avaliação (${bcFirst.date})</th>
+                    <th>Última Avaliação (${bcLast.date})</th>
+                    <th>Variação</th>
+                  </tr>
+                </thead>
+                <tbody>${bcRows}</tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+
+      // 5. Comparativo de Evolução de Exames (1º vs. Último Registro)
+      const sortedExAsc = [...(state.exames || [])].sort((a,b) => a.date.localeCompare(b.date));
+      const groupedExams = {};
+      sortedExAsc.forEach(ex => {
+        if (!ex.nome) return;
+        const key = ex.nome.trim();
+        if (!groupedExams[key]) groupedExams[key] = [];
+        groupedExams[key].push(ex);
+      });
+
+      const compRows = Object.keys(groupedExams)
+        .filter(name => groupedExams[name].length >= 2)
+        .map(name => {
+          const list = groupedExams[name];
+          const first = list[0];
+          const last = list[list.length - 1];
+          const unit = last.unidade || first.unidade || '';
+          const ref = last.referencia || first.referencia || '—';
+
+          const n1 = parseNumericExamValue(first.resultado);
+          const n2 = parseNumericExamValue(last.resultado);
+          let diffStr = '—';
+          if (!isNaN(n1) && !isNaN(n2)) {
+            const delta = n2 - n1;
+            const sign = delta > 0 ? '+' : '';
+            diffStr = `${sign}${delta.toFixed(2).replace(/\.00$/, '')} ${unit}`.trim();
+          }
+
+          return `
+            <tr>
+              <td><strong>${name}</strong><br><span class="stat-sub">${last.categoria}</span></td>
+              <td>${first.resultado} ${first.unidade || ''}<br><span class="stat-sub">${first.date}</span></td>
+              <td><strong>${last.resultado} ${last.unidade || ''}</strong><br><span class="stat-sub">${last.date}</span></td>
+              <td><strong>${diffStr}</strong></td>
+              <td>${ref}</td>
+            </tr>
+          `;
+        }).join('');
+
+      if (compRows) {
+        html += `
+          <h4>${secNum++}. Comparativo de Evolução de Exames (1º vs. Último Registro)</h4>
+          <div class="table-wrap" style="margin-bottom:16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Exame</th>
+                  <th>1º Resultado</th>
+                  <th>Último Resultado</th>
+                  <th>Variação</th>
+                  <th>Ref. Laboratório</th>
+                </tr>
+              </thead>
+              <tbody>${compRows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      // 6. Histórico Completo de Exames Laboratoriais
+      const examsHtml = [...(state.exames || [])].sort((a,b) => b.date.localeCompare(a.date)).map(ex =>
         `<tr><td>${ex.date}</td><td>${ex.categoria}</td><td>${ex.nome}</td><td>${ex.resultado} ${ex.unidade || ''}</td><td>${ex.referencia || '—'}</td></tr>`
       ).join('') || '<tr><td colspan="5">Sem registros</td></tr>';
 
-      document.getElementById('medicalReportContent').innerHTML = `
-        <h4>1. Histórico de Aplicações</h4>
-        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Prescrita</th><th>Aplicada</th><th>Local</th><th>Reação</th></tr></thead><tbody>${dosesHtml}</tbody></table></div>
-        <h4>2. Evolução de Peso (Meta Pessoal: ${state.profile.goalWeight} kg)</h4>
-        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Peso</th><th>Observação</th></tr></thead><tbody>${weightsHtml}</tbody></table></div>
-        <h4>3. Exames Laboratoriais Registrados</h4>
-        <div class="table-wrap"><table><thead><tr><th>Data</th><th>Categoria</th><th>Exame</th><th>Resultado</th><th>Ref. Laboratório</th></tr></thead><tbody>${examsHtml}</tbody></table></div>
+      html += `
+        <h4>${secNum++}. Histórico Completo de Exames Laboratoriais</h4>
+        <div class="table-wrap">
+          <table><thead><tr><th>Data</th><th>Categoria</th><th>Exame</th><th>Resultado</th><th>Ref. Laboratório</th></tr></thead><tbody>${examsHtml}</tbody></table>
+        </div>
       `;
+
+      document.getElementById('medicalReportContent').innerHTML = html;
     }
 function toggleOtherGender(prefix) {
       const val = document.getElementById(prefix + 'GenderIdentity').value;
