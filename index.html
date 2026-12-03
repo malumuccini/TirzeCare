@@ -1070,7 +1070,21 @@
             </form>
           </div>
         </div>
-
+        
+<!-- Gráfico de Evolução Temporal dos Exames -->
+        <div class="card" id="examEvolutionCard" style="display:none; margin-bottom:16px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">📈 Evolução Temporal por Exame</h3>
+              <span class="stat-sub">Exibe exames com 2 ou mais resultados numéricos registrados em datas diferentes.</span>
+            </div>
+            <select id="examChartSelect" class="form-control" style="width:auto; min-width:220px;" onchange="renderExamEvolutionChart()"></select>
+          </div>
+          <div style="position:relative; height:230px;">
+            <canvas id="examEvolutionChart"></canvas>
+          </div>
+        </div>
+        
         <div class="card">
           <h3>📂 Histórico de Exames Laboratoriais</h3>
           <p class="stat-sub">Os valores exibidos correspondem aos registros inseridos e seus intervalos laboratoriais de referência, sem interpretação diagnóstica.</p>
@@ -1193,6 +1207,7 @@
     let bcCompareChartInst = null;
     let bcSingleChartInst = null;
     let sleepChartInst = null;
+    let examChartInst = null;
     let extractedPdfExams = [];
 
     function defaultState(user) {
@@ -2351,6 +2366,103 @@
           <button class="btn btn-danger btn-sm" onclick="deleteItem('exames', ${ex.id})">Excluir</button>
         </div>
       `).join('') || '<p class="stat-sub">Nenhum exame laboratorial registrado.</p>';
+      renderExamEvolutionChart();
+    }
+       function parseNumericExamValue(raw) {
+      if (raw === null || raw === undefined) return NaN;
+      const cleaned = String(raw).replace(/[<>]/g, '').trim().replace(',', '.');
+      const match = cleaned.match(/-?\d+(?:\.\d+)?/);
+      return match ? parseFloat(match[0]) : NaN;
+    }
+
+    function renderExamEvolutionChart() {
+      const card = document.getElementById('examEvolutionCard');
+      const select = document.getElementById('examChartSelect');
+      if (!card || !select) return;
+
+      // Agrupa exames por nome normalizado quando há valor numérico válido
+      const groups = {};
+      (state.exames || []).forEach(ex => {
+        const num = parseNumericExamValue(ex.resultado);
+        if (isNaN(num) || !ex.nome) return;
+        const key = ex.nome.trim();
+        if (!groups[key]) groups[key] = [];
+        groups[key].push({ date: ex.date, val: num, unit: ex.unidade || '', ref: ex.referencia || '' });
+      });
+
+      const eligibleNames = Object.keys(groups).filter(name => groups[name].length >= 2);
+      if (!eligibleNames.length) {
+        card.style.display = 'none';
+        return;
+      }
+
+      card.style.display = 'block';
+      const prevSelected = select.value;
+      select.innerHTML = eligibleNames
+        .map(name => `<option value="${name.replace(/"/g, '&quot;')}">${name} (${groups[name].length} registros)</option>`)
+        .join('');
+      if (eligibleNames.includes(prevSelected)) {
+        select.value = prevSelected;
+      }
+
+      const chosenName = select.value;
+      const points = [...groups[chosenName]].sort((a, b) => a.date.localeCompare(b.date));
+      const unit = points.find(p => p.unit)?.unit || '';
+
+      // Extrai faixa de referência numérica (ex: "70 a 99" ou "30 - 100") se existir
+      const lastRef = [...points].reverse().find(p => p.ref)?.ref || '';
+      const rangeMatch = lastRef.replace(/,/g, '.').match(/(\d+(?:\.\d+)?)\s*(?:a|-|à|até)\s*(\d+(?:\.\d+)?)/i);
+
+      const datasets = [
+        {
+          label: `${chosenName}${unit ? ' (' + unit + ')' : ''}`,
+          data: points.map(p => p.val),
+          borderColor: '#1E294B',
+          backgroundColor: 'rgba(139, 120, 230, 0.22)',
+          pointBackgroundColor: '#8B78E6',
+          pointRadius: 5,
+          tension: 0.25,
+          fill: true
+        }
+      ];
+
+      if (rangeMatch) {
+        const refMin = parseFloat(rangeMatch[1]);
+        const refMax = parseFloat(rangeMatch[2]);
+        datasets.push(
+          {
+            label: `Ref. Mín (${refMin})`,
+            data: points.map(() => refMin),
+            borderColor: '#38A883',
+            borderDash: [5, 5],
+            pointRadius: 0,
+            fill: false
+          },
+          {
+            label: `Ref. Máx (${refMax})`,
+            data: points.map(() => refMax),
+            borderColor: '#E87A9F',
+            borderDash: [5, 5],
+            pointRadius: 0,
+            fill: false
+          }
+        );
+      }
+
+      if (typeof Chart === 'undefined') return;
+      if (examChartInst) examChartInst.destroy();
+      examChartInst = new Chart(document.getElementById('examEvolutionChart'), {
+        type: 'line',
+        data: {
+          labels: points.map(p => p.date),
+          datasets
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+    }
     }
 
     function renderDiarySection() {
